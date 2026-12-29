@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using SqliteWasmHelper;
 using Study_Tracker_BlazorApp.Data;
 using Study_Tracker_BlazorApp.Models;
@@ -10,51 +10,41 @@ namespace Study_Tracker_BlazorApp.Services
     {
         private readonly ISqliteWasmDbContextFactory<AppDbContext> _dbContextFactory;
 
-
         public TaskService(ISqliteWasmDbContextFactory<AppDbContext> dbContextFactory)
         {
             _dbContextFactory = dbContextFactory;
         }
 
-        // READ : Get single taskitem
-        public async Task<TaskItem?> GetTaskItemsByIdAsync(int Id)
+        //READ : unfinished tasks first, then by priority, then oldest first
+        public async Task<List<TaskItem>> GetTasksAsync()
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync();
-            return await context.TaskItems.FirstOrDefaultAsync(t => t.Id == Id);
+            var tasks = await context.TaskItems.AsNoTracking().ToListAsync();
+            return tasks
+                .OrderBy(t => t.IsCompleted)
+                .ThenBy(t => Array.IndexOf(TaskItem.Priorities, t.PriorityLabel))
+                .ThenBy(t => t.Id)
+                .ToList();
         }
 
-
-        //DELETE : delete a taskitem
-        public async Task<bool> DeleteTaskAsync(int id)
+        //CREATE or UPDATE : a task that has no Id yet is added
+        public async Task SaveTaskAsync(TaskItem task)
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync();
-
-            var TaskItem = await context.TaskItems.FindAsync(id);
-            if (TaskItem == null) return false;
-
-            context.TaskItems.Remove(TaskItem);
+            task.Title = task.Title?.Trim();
+            context.TaskItems.Update(task);
             await context.SaveChangesAsync();
-            return true;
         }
 
-        //UPDATE : update a taskitem
-        public async Task<bool> UpdateTaskAsync(int id, string newTitle, string newSubject, string newEstimatedTime, string newPriority, string newNotes, bool newIsComplete)
+        //DELETE
+        public async Task DeleteTaskAsync(int id)
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync();
+            var task = await context.TaskItems.FindAsync(id);
+            if (task == null) return;
 
-            var TaskItem = await context.TaskItems.FindAsync(id);
-            if (TaskItem == null) return false;
-
-            TaskItem.Title = newTitle;
-            TaskItem.CreatedAt = DateTime.Now;
-            TaskItem.Subject = newSubject;
-            TaskItem.Notes = newNotes;
-            TaskItem.EstimatedTime = newEstimatedTime;
-            TaskItem.Priority = newPriority;
-            TaskItem.IsCompleted = newIsComplete;
-
+            context.TaskItems.Remove(task);
             await context.SaveChangesAsync();
-            return true;
         }
     }
 }

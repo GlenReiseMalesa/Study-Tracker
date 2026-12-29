@@ -1,20 +1,36 @@
-﻿# Study Tracker
+# Study Tracker
 
-## A web app built to help you track your studying and store the data locally,it is easy to use no-login
+Plan what to study and tick it off. There is no login: tasks are saved in your browser.
 
-StudyTracker/
-├── Models/
-│   └── TaskItem.cs          # Database table definition
-├── Data/
-│   └── AppDbContext.cs      # Database connection and configuration
-├── Services/
-│   └── DatabaseService.cs   # Database initialization
-│   └── TaskService.cs       # CRUD operations
+Built with Blazor WebAssembly (.NET 8), Entity Framework Core and SQLite. The database runs in the browser and [SqliteWasmHelper](https://github.com/JeremyLikness/SqliteWasmHelper) keeps a copy in Cache Storage, so clearing site data deletes the tasks.
 
-├── Pages/
-│   └── Home.razor           # UI component
-│   └── Forms.razor
-├── wwwroot/
-│   └── index.html           # Contains JavaScript persistence code
-└── Program.cs               # App startup configuration
+```
+Study Tracker BlazorApp/
+├── Models/TaskItem.cs             # A study task
+├── Data/AppDbContext.cs           # Database connection
+├── Services/DatabaseService.cs    # Restores or creates the database
+├── Services/TaskService.cs        # Create, read, update, delete
+├── Components/TaskDetails.razor   # Subject, time, priority and notes of a task
+├── Pages/Home.razor               # Study plan (/)
+├── Pages/Forms.razor              # Organize tasks (/forms)
+└── wwwroot/css/app.css            # All styles
+wrangler.jsonc                     # Cloudflare settings
+```
 
+## Run it locally
+
+You need the .NET 8 SDK. SQLite also needs the WebAssembly tools, installed once:
+
+```sh
+dotnet workload install wasm-tools
+dotnet run --project "Study Tracker BlazorApp/Study Tracker BlazorApp.csproj"
+```
+
+## Deploy to Cloudflare
+
+The app is static files, served by Cloudflare Workers. You need Node.js and a Cloudflare account.
+
+```sh
+dotnet publish "Study Tracker BlazorApp/Study Tracker BlazorApp.csproj" -c Release -o dist
+npx wrangler deploy
+```

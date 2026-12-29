@@ -1,5 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Study_Tracker_BlazorApp.Models;
 
 namespace Study_Tracker_BlazorApp.Data

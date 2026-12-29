@@ -1,21 +1,51 @@
-﻿@inject Study_Tracker_BlazorApp.Services.DatabaseService DatabaseService
+@inject Study_Tracker_BlazorApp.Services.DatabaseService DatabaseService
+@inject ILogger<App> Logger
 
-<Router AppAssembly="@typeof(App).Assembly">
-    <Found Context="routeData">
-        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
-        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
-    </Found>
-    <NotFound>
-        <PageTitle>Not found</PageTitle>
-        <LayoutView Layout="@typeof(MainLayout)">
-            <p role="alert">Sorry, there's nothing at this address.</p>
-        </LayoutView>
-    </NotFound>
-</Router>
+@* Pages query the database as soon as they render, so wait until it is ready. *@
+@if (databaseFailed)
+{
+    <div class="startup-message" role="alert">
+        <h1>Your tasks couldn't be opened</h1>
+        <p>Study Tracker saves tasks in this browser. Private windows and blocked site data can prevent that. Check those settings, then reload.</p>
+        <a class="button primary" href="">Reload</a>
+    </div>
+}
+else if (databaseReady)
+{
+    <Router AppAssembly="@typeof(App).Assembly">
+        <Found Context="routeData">
+            <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <PageTitle>Page not found · Study Tracker</PageTitle>
+            <LayoutView Layout="@typeof(MainLayout)">
+                <h1>Page not found</h1>
+                <p>There's nothing at this address. <a href="">Go to your study plan</a></p>
+            </LayoutView>
+        </NotFound>
+    </Router>
+}
+else
+{
+    <p class="startup-message" role="status">Opening your tasks…</p>
+}
 
 @code {
+    private bool databaseReady;
+    private bool databaseFailed;
+
     protected override async Task OnInitializedAsync()
     {
-        await DatabaseService.InitializeDatabaseAsync();
+        try
+        {
+            await DatabaseService.InitializeDatabaseAsync();
+            databaseReady = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Database initialization failed");
+            databaseFailed = true;
+        }
     }
 }

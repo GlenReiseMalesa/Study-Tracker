@@ -4,6 +4,12 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- SQLite must be linked into the app; this fails the build if the wasm-tools workload is missing. -->
+    <WasmBuildNative>true</WasmBuildNative>
+    <!-- The app is English only, so skip downloading language data. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Cloudflare compresses responses itself. -->
+    <BlazorEnableCompression>false</BlazorEnableCompression>
   </PropertyGroup>
 
   <ItemGroup>
