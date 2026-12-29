@@ -1,18 +1,18 @@
-<div class="task-details">
-    <span class="priority @Task.PriorityLabel.ToLowerInvariant()">@Task.PriorityLabel priority</span>
+<dl class="task-details">
     @if (!string.IsNullOrWhiteSpace(Task.Subject))
     {
-        <span>@Task.Subject</span>
+        <div><dt class="label">Subject</dt><dd>@Task.Subject</dd></div>
     }
-    @if (!string.IsNullOrWhiteSpace(Task.EstimatedTime))
+    @if (!string.IsNullOrWhiteSpace(Task.TimeLabel))
     {
-        <span>@Task.EstimatedTime</span>
+        <div><dt class="label">Time</dt><dd>@Task.TimeLabel</dd></div>
     }
-</div>
-@if (!string.IsNullOrWhiteSpace(Task.Notes))
-{
-    <p class="task-notes">@Task.Notes</p>
-}
+    <div><dt class="label">Priority</dt><dd class="priority @Task.PriorityLabel.ToLowerInvariant()">@Task.PriorityLabel</dd></div>
+    @if (!string.IsNullOrWhiteSpace(Task.Notes))
+    {
+        <div class="task-notes"><dt class="label">Notes</dt><dd>@Task.Notes</dd></div>
+    }
+</dl>
 
 @code {
     [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;

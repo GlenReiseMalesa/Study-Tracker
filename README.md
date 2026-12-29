@@ -10,7 +10,9 @@ Study Tracker BlazorApp/
 ├── Data/AppDbContext.cs           # Database connection
 ├── Services/DatabaseService.cs    # Restores or creates the database
 ├── Services/TaskService.cs        # Create, read, update, delete
+├── Services/CountdownService.cs   # Study countdowns, kept in local storage
 ├── Components/TaskDetails.razor   # Subject, time, priority and notes of a task
+├── Components/TaskCountdown.razor # Countdown clock and its buttons
 ├── Pages/Home.razor               # Study plan (/)
 ├── Pages/Forms.razor              # Organize tasks (/forms)
 └── wwwroot/css/app.css            # All styles

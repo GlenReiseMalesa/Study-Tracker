@@ -1,5 +1,6 @@
 @page "/"
 @inject TaskService TaskService
+@inject CountdownService Countdowns
 
 <PageTitle>Study plan · Study Tracker</PageTitle>
 
@@ -30,9 +31,16 @@ else
             <li @key="task.Id" class="task @(task.IsCompleted ? "done" : "")">
                 <label class="task-check">
                     <input type="checkbox" checked="@task.IsCompleted" @onchange="() => ToggleAsync(task)" />
-                    <span class="task-title">@task.Title</span>
+                    <span class="task-name">
+                        <span class="label">Task name</span>
+                        <span class="task-title">@task.Title</span>
+                    </span>
                 </label>
                 <TaskDetails Task="task" />
+                @if (!task.IsCompleted)
+                {
+                    <TaskCountdown Task="task" />
+                }
             </li>
         }
     </ul>
@@ -52,5 +60,6 @@ else
     {
         task.IsCompleted = !task.IsCompleted;
         await TaskService.SaveTaskAsync(task);
+        await Countdowns.PauseAsync(task.Id);
     }
 }

@@ -1,5 +1,6 @@
 @page "/forms"
 @inject TaskService TaskService
+@inject CountdownService Countdowns
 
 <PageTitle>Organize tasks · Study Tracker</PageTitle>
 
@@ -13,7 +14,7 @@
             <DataAnnotationsValidator />
 
             <div class="field">
-                <label for="title">Title</label>
+                <label for="title">Task name</label>
                 <InputText id="title" @ref="titleInput" @bind-Value="form.Title" placeholder="Past paper 2" autocomplete="off" />
                 <ValidationMessage For="() => form.Title" />
             </div>
@@ -23,8 +24,9 @@
             </div>
             <div class="field-row">
                 <div class="field">
-                    <label for="time">Time <span>(optional)</span></label>
-                    <InputText id="time" @bind-Value="form.EstimatedTime" placeholder="45 min" autocomplete="off" />
+                    <label for="time">Time (minutes)</label>
+                    <InputNumber id="time" @bind-Value="form.Minutes" min="1" max="1440" inputmode="numeric" ParsingErrorMessage="Enter the time in whole minutes." />
+                    <ValidationMessage For="() => form.Minutes" />
                 </div>
                 <div class="field">
                     <label for="priority">Priority</label>
@@ -67,7 +69,10 @@
                 {
                     <li @key="task.Id" class="task @(task.IsCompleted ? "done" : "") @(task.Id == form.Id ? "editing" : "")">
                         <div class="task-row">
-                            <span class="task-title">@task.Title</span>
+                            <span class="task-name">
+                                <span class="label">Task name</span>
+                                <span class="task-title">@task.Title</span>
+                            </span>
                             <div class="task-actions">
                                 @if (confirmDeleteId == task.Id)
                                 {
@@ -111,7 +116,7 @@
         saving = true;
         try
         {
-            var message = IsEditing ? "Changes saved." : "Task added.";
+            var message = IsEditing ? "Changes saved." : "Task added. Start its countdown on your study plan.";
             await TaskService.SaveTaskAsync(form);
             ResetForm();
             status = message;
@@ -144,6 +149,7 @@
     private async Task DeleteAsync(TaskItem task)
     {
         await TaskService.DeleteTaskAsync(task.Id);
+        await Countdowns.ResetAsync(task.Id);
         if (form.Id == task.Id) ResetForm();
         confirmDeleteId = null;
         status = "Task deleted.";
