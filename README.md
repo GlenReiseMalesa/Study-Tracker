@@ -28,7 +28,12 @@ dotnet run --project "Study Tracker BlazorApp/Study Tracker BlazorApp.csproj"
 
 ## Deploy to Cloudflare
 
-The app is static files, served by Cloudflare Workers. You need Node.js and a Cloudflare account.
+The app is static files, served by Cloudflare Workers. GitHub Actions builds every commit and publishes `master` to Cloudflare (`.github/workflows/deploy.yml`). It needs two repository secrets, under Settings → Secrets and variables → Actions:
+
+- `CLOUDFLARE_API_TOKEN`: a token made from Cloudflare's "Edit Cloudflare Workers" template
+- `CLOUDFLARE_ACCOUNT_ID`: shown on the Workers & Pages page in the Cloudflare dashboard
+
+To deploy by hand instead, with Node.js installed:
 
 ```sh
 dotnet publish "Study Tracker BlazorApp/Study Tracker BlazorApp.csproj" -c Release -o dist
