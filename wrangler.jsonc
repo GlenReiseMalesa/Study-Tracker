@@ -2,6 +2,9 @@
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "study-tracker",
   "compatibility_date": "2026-12-01",
+  "build": {
+    "command": "bash ./build.sh"
+  },
   "assets": {
     "directory": "./dist/wwwroot",
     // Send app routes such as /forms to index.html
