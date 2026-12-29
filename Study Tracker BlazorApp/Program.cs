@@ -17,5 +17,6 @@ builder.Services.AddSqliteWasmDbContextFactory<AppDbContext>(
     opts => opts.UseSqlite("Data Source=app.db"));
 builder.Services.AddScoped<DatabaseService>();
 builder.Services.AddScoped<TaskService>();
+builder.Services.AddScoped<CountdownService>();
 
 await builder.Build().RunAsync();

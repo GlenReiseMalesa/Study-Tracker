@@ -1,0 +1,49 @@
+@implements IDisposable
+@inject CountdownService Countdowns
+
+@if (Task.Minutes is > 0 and int minutes)
+{
+    var left = Countdowns.TimeLeft(Task.Id, minutes);
+    var running = Countdowns.IsRunning(Task.Id, minutes);
+    var started = Countdowns.IsStarted(Task.Id, minutes);
+    var finished = left == TimeSpan.Zero;
+
+    <div class="countdown @(running ? "running" : "")">
+        <div>
+            <span class="label">Countdown</span>
+            <span class="clock" role="timer" aria-label="Time left for @Task.Title">@Format(left)</span>
+        </div>
+        <div class="countdown-actions">
+            @if (running)
+            {
+                <button type="button" class="button small" aria-label="Pause @Task.Title" @onclick="() => Countdowns.PauseAsync(Task.Id)">Pause</button>
+            }
+            else if (!finished)
+            {
+                <button type="button" class="button small primary" aria-label="@(started ? "Resume" : "Start") @Task.Title" @onclick="() => Countdowns.StartAsync(Task.Id, minutes)">@(started ? "Resume" : "Start")</button>
+            }
+            @if (started)
+            {
+                <button type="button" class="button small" aria-label="Reset @Task.Title" @onclick="() => Countdowns.ResetAsync(Task.Id)">Reset</button>
+            }
+        </div>
+        <p class="countdown-status" role="status">@(finished ? "Time's up! Take a break, or tick the task off if it's done." : "")</p>
+    </div>
+}
+else
+{
+    <p class="hint"><a href="forms">Edit this task</a> and set its minutes to use the countdown.</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;
+
+    protected override void OnInitialized() => Countdowns.Changed += Refresh;
+
+    public void Dispose() => Countdowns.Changed -= Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private static string Format(TimeSpan left) =>
+        left.TotalHours >= 1 ? $"{(int)left.TotalHours}:{left.Minutes:00}:{left.Seconds:00}" : $"{left.Minutes:00}:{left.Seconds:00}";
+}

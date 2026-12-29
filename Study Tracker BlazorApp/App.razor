@@ -1,4 +1,5 @@
 @inject Study_Tracker_BlazorApp.Services.DatabaseService DatabaseService
+@inject Study_Tracker_BlazorApp.Services.CountdownService Countdowns
 @inject ILogger<App> Logger
 
 @* Pages query the database as soon as they render, so wait until it is ready. *@
@@ -40,6 +41,7 @@ else
         try
         {
             await DatabaseService.InitializeDatabaseAsync();
+            await Countdowns.LoadAsync();
             databaseReady = true;
         }
         catch (Exception ex)
