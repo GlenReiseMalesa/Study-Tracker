@@ -1,0 +1,19 @@
+<div class="task-details">
+    <span class="priority @Task.PriorityLabel.ToLowerInvariant()">@Task.PriorityLabel priority</span>
+    @if (!string.IsNullOrWhiteSpace(Task.Subject))
+    {
+        <span>@Task.Subject</span>
+    }
+    @if (!string.IsNullOrWhiteSpace(Task.EstimatedTime))
+    {
+        <span>@Task.EstimatedTime</span>
+    }
+</div>
+@if (!string.IsNullOrWhiteSpace(Task.Notes))
+{
+    <p class="task-notes">@Task.Notes</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;
+}

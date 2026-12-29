@@ -1,169 +1,56 @@
-﻿@page "/"
-@using Microsoft.EntityFrameworkCore
-@using Study_Tracker_BlazorApp.Services
-@using Study_Tracker_BlazorApp.Models
+@page "/"
 @inject TaskService TaskService
-@inject DatabaseService DatabaseService
-@inject NavigationManager Navigation
-@using Study_Tracker_BlazorApp.Data
-@using SqliteWasmHelper
-@inject ISqliteWasmDbContextFactory<AppDbContext> DbFactoryContext
 
+<PageTitle>Study plan · Study Tracker</PageTitle>
 
-<PageTitle>Home</PageTitle>
+<h1>Your study plan</h1>
 
-<div class="tracker-container">
-    <div class="header">
-        <h1>📘 Study Tracker <span class="za-badge">🇿🇦 Mzansi Focus</span></h1>
-        <div class="sub">No login required · Track your study goals & weekly progress</div>
-    </div>
+@if (tasks is null)
+{
+    <p role="status">Loading your tasks…</p>
+}
+else if (tasks.Count == 0)
+{
+    <section class="empty">
+        <h2>Nothing planned yet</h2>
+        <p>Add the first thing you want to study. You can tick it off here when it's done.</p>
+        <a class="button primary" href="forms">Add a task</a>
+    </section>
+}
+else
+{
+    <section class="progress-summary" aria-label="Progress">
+        <p><strong>@Completed of @tasks.Count</strong> done@(Completed == tasks.Count ? ". Well done!" : "")</p>
+        <progress value="@Completed" max="@tasks.Count" aria-label="Tasks done"></progress>
+    </section>
 
-    <!-- Stats Cards – manual but motivating (shows max targets, user fills by checking tasks) -->
-                            @foreach (var taskitem in TaskItems){
-
-                                totalTasks += 1;
-                                @if(taskitem.IsCompleted == true)
-                                {
-                                    totalTasksCompleted += 1;
-                                }
-                            }
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-number">📚 @totalTasks</div>
-            <div class="stat-label">Topics</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-number">✅ @totalTasksCompleted</div>
-            <div class="stat-label">Tasks Completed</div>
-        </div>
-
-    </div>
-
-    <!-- Main Tracker area: Weekly study plan + Today's tasks (no JS checkboxes) -->
-    <div class="dashboard-split">
-        <!-- LEFT PANEL: Weekly Study Schedule (Checklist) -->
-       
-        
-        <!-- TaskItems Table-->
-       @if (isLoading == true)
+    <ul class="task-list">
+        @foreach (var task in tasks)
         {
-            <div class="text-center">
-                <div class="spinner-border" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-            </div>
+            <li @key="task.Id" class="task @(task.IsCompleted ? "done" : "")">
+                <label class="task-check">
+                    <input type="checkbox" checked="@task.IsCompleted" @onchange="() => ToggleAsync(task)" />
+                    <span class="task-title">@task.Title</span>
+                </label>
+                <TaskDetails Task="task" />
+            </li>
         }
-        else if (TaskItems.Count == 0)
-        {
-            <div class="alert alert-info">
-                No Subjects found. Click Organize Tasks to get started!
-            </div>
-        }
-        else
-        {
-            <div class="plan-panel">
-                <div class="section-title">📅 Weekly Study Plan</div>
-                <table class="study-table" >
-                    <thead>
-                        <tr><th>Topic</th><th>Subject</th><th>Time</th><th>Priority</th><th>Notes</th><th class="checkbox-cell">Done✓</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var taskitem in TaskItems){
+    </ul>
 
-                 
-
-                            <tr>
-                                
-                                <td><strong>@taskitem.Title</strong></td>
-                                <td><span class="badge-subject">@taskitem.Subject</span></td>
-                                <td>@taskitem.EstimatedTime</td>
-                                <td>@taskitem.Priority</td>
-                                <td>@taskitem.Notes</td>
-                               
-                                <td>
-                                        <input type="checkbox" 
-                                        checked="@taskitem.IsCompleted" 
-                                        onchange="@(() =>UpdateTaskItem(taskitem))" />
-                                </td>
-                                
-                            </tr>
-                        }
-
-                    </tbody>
-                </table>
-
-
-
-
-                <div class="manual-progress">
-                    💡 Tip: Tick the checkboxes as you complete each study session. No account needed — your progress stays on this page.
-                </div>
-            </div>
-
-        }
-   
-    </div>
-
-    <!-- Extra resources + Motivational message for South African students -->
-    <div class="motivation-card">
-        <div class="quote-text">
-            🌟 <strong>"Education is the most powerful weapon"</strong> — Nelson Mandela<br>
-            Keep pushing, future leader! Every study session brings you closer to your dreams.
-        </div>
-        <div class="flag-emojis">🇿🇦 ✨ 📖</div>
-    </div>
-
-
-
-
-
-    <!-- progress summary via a simple manual total (NO JS, but we use static representation) -->
-    <div class="footer-note">
-        <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
-            <span>✨ Track your daily goals: tick off subjects</span>
-            <span>📚 #StudySmart #Matric2026 #SouthAfrica</span>
-            <span>⏲️ Recommended: 25 min study + 5 min break</span>
-        </div>
-        <hr style="margin: 0.8rem 0;">
-        <div>Study Tracker App – designed for SA learners. No sign-up, no distractions..</div>
-    </div>
-</div>
+    <p class="hint">Try 25 minutes of study, then a 5 minute break.</p>
+}
 
 @code {
-    private List<TaskItem> TaskItems = new();
-    private bool isLoading = false;
-    private bool showModal = false;
-    private int totalTasks = 0;
-    private int totalTasksCompleted = 0;
+    private List<TaskItem>? tasks;
 
-    protected override async Task OnInitializedAsync()
+    private int Completed => tasks!.Count(t => t.IsCompleted);
+
+    protected override async Task OnInitializedAsync() => tasks = await TaskService.GetTasksAsync();
+
+    // The row stays where it is until the next visit, so a mis-tick is easy to undo.
+    private async Task ToggleAsync(TaskItem task)
     {
-        await LoadTaskItems();
-    } 
-
-    //Read all
-    private async Task LoadTaskItems()
-    {
-        isLoading = true;
-        await using var context = await DbFactoryContext.CreateDbContextAsync(); 
-        TaskItems = await context.TaskItems.ToListAsync();
-
-        isLoading = false;
-        //StateHasChanged();
+        task.IsCompleted = !task.IsCompleted;
+        await TaskService.SaveTaskAsync(task);
     }
-
-
-    // Update Single task
-    private async Task UpdateTaskItem(TaskItem? edittingItem)
-    {
-
-        edittingItem.IsCompleted = !edittingItem.IsCompleted;
-
-        var success = await TaskService.UpdateTaskAsync(edittingItem.Id, edittingItem.Title, edittingItem.Subject, edittingItem.EstimatedTime, edittingItem.Priority, edittingItem.Notes, edittingItem.IsCompleted);
-
-        await LoadTaskItems();
-
-
-    }
-
 }

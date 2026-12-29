@@ -1,322 +1,159 @@
-﻿@page "/forms"
-@using Microsoft.EntityFrameworkCore
-@using Study_Tracker_BlazorApp.Data
-@using Study_Tracker_BlazorApp.Services
-@using Study_Tracker_BlazorApp.Models
+@page "/forms"
 @inject TaskService TaskService
-@inject DatabaseService DatabaseService
-@inject NavigationManager Navigation
 
+<PageTitle>Organize tasks · Study Tracker</PageTitle>
 
-@using SqliteWasmHelper  
-@inject ISqliteWasmDbContextFactory<AppDbContext> DbFactoryContext
+<h1>Organize tasks</h1>
 
-<PageTitle>Organize Tasks</PageTitle>
+<div class="organize">
+    <section class="task-form" aria-labelledby="form-heading">
+        <h2 id="form-heading">@(IsEditing ? "Edit task" : "Add a task")</h2>
 
-<div class="tracker-container">
-    <div class="header">
-        <h1>📘 Study Tracker <span class="za-badge">🇿🇦 Mzansi</span></h1>
-        <div class="sub">No login required · Track your study goals & weekly progress</div>
-    </div>
+        <EditForm Model="form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
 
-
-    @foreach (var taskitem in TaskItems)
-    {
-
-        totalTasks += 1;
-        @if (taskitem.IsCompleted == true)
-        {
-            totalTasksCompleted += 1;
-        }else
-        {
-            totalTasksPending += 1;
-        }
-    }
-
-    <!-- Stats summary (static but shows CRUD concept) -->
-    <div class="stats-grid">
-        <div class="stat-card"><div class="stat-number">@totalTasks</div><div class="stat-label">Total Tasks</div></div>
-        <div class="stat-card"><div class="stat-number">@totalTasksCompleted</div><div class="stat-label">Completed ✓</div></div>
-        <div class="stat-card"><div class="stat-number">@totalTasksPending</div><div class="stat-label">In Progress</div></div>
-        
-    </div>
-
-    <div class="crud-layout">
-        <!-- CREATE / UPDATE PANEL - Manual form for adding/editing tasks (No JS, just UI) -->
-        <div class="form-panel">
-            <div class="section-title">✏️ Create Study Task </div>
-            <form action="#" method="get" id="createTaskForm">
-                <!-- Hidden fields to simulate edit mode (pure HTML/CSS) -->
-                <div class="form-group">
-                    <label>📌 Task Title *</label>
-                    <input type="text" @bind="newTodoTitle" placeholder="Enter a new task..." @onkeypress="OnKeyPress" />
+            <div class="field">
+                <label for="title">Title</label>
+                <InputText id="title" @ref="titleInput" @bind-Value="form.Title" placeholder="Past paper 2" autocomplete="off" />
+                <ValidationMessage For="() => form.Title" />
+            </div>
+            <div class="field">
+                <label for="subject">Subject <span>(optional)</span></label>
+                <InputText id="subject" @bind-Value="form.Subject" placeholder="Mathematics" />
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label for="time">Time <span>(optional)</span></label>
+                    <InputText id="time" @bind-Value="form.EstimatedTime" placeholder="45 min" autocomplete="off" />
                 </div>
-                <div class="form-group">
-                    <label>📚 Subject / Module</label>
-                    <input type="text" name="subject" placeholder="Mathematics, Science..." @bind="newSubject">
-                </div>
-                <div class="form-group">
-                    <label>⏱️ Estimated time</label>
-                    <input type="text" name="time" placeholder="e.g., 45 min" @bind="newEstimatedTime">
-                </div>
-                <div class="form-group">
-                    <label>⭐ Priority</label>
-                    <select name="priority" @bind="newPriority">
-                        <option value="High">🔥 High</option>
-                        <option value="Medium" selected>⚡ Medium</option>
-                        <option value="Low">🍃 Low</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>📝 Notes</label>
-                    <textarea name="notes" rows="2" @bind="newNotes" placeholder="Additional details...">Focus on past papers</textarea>
-                </div>
-                <div>
-                    <button type="button" class="btn btn-primary" @onclick="AddTodo" disabled="@string.IsNullOrWhiteSpace(newTodoTitle)">➕ Add New Task (Demo)</button>
-                    <button type="reset" class="btn btn-secondary">🗑️ Clear Form</button>
-                </div>
-            </form>
-        
-        </div>
-
-
-
-
-        <!-- READ / UPDATE / DELETE PANEL - Task list with inline edit/delete links -->
-        <div class="list-panel">
-
-            <!-- Edit section -->
-            @if ( edittingItem!=null)
-            {
-                
-
-                <div style="margin-bottom: 2rem; background: #fef2e8; border-radius: 1.5rem; padding: 1rem;">
-                    <div class="section-title" style="font-size: 1.2rem;">✏️ Update Task </div>
-                    <p style="margin-bottom: 10px; font-size:0.85rem;">Click any "Edit" link above to jump — here's a pre-filled edit form for <strong>"Mathematics Revision"</strong></p>
-                    <form action="#" method="get">
-                        <div style=" flex-wrap: wrap; gap: 12px;">
-                            <div class="form-group">
-                                <lable>Title</lable>
-                                <input type="text" @bind-value="edittingItem.Title" placeholder="Title">
-                            </div>
-                            <div class="form-group">
-                                <lable>Subject</lable>
-                            <input type="text" @bind-value="edittingItem.Subject" placeholder="Subject">
-                            </div>
-                            <div class="form-group">
-                                <lable>Estimated Time</lable>
-                            <input type="text" @bind-value="edittingItem.EstimatedTime" placeholder="Time">
-                            </div>
-                            <div class="form-group">
-                                <lable>Priority</lable>
-                            <select @bind="edittingItem.Priority">
-                                <option value="High">High</option>
-                                <option value="Medium">Medium</option>
-                                <option value="Low">Low</option>
-                            </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Notes</label>
-                                <textarea name="notes" rows="2" @bind="edittingItem.Notes" placeholder="Additional details...">Focus on past papers</textarea>
-                            </div>
-
-                            <div class="form-group">
-                            <button type="submit" class="btn btn-primary" onclick="@UpdateTaskItem(edittingItem.Id)" style="padding: 6px 16px;">💾 Update Task</button>
-                            </div>
-                        </div>
-                      
-                    </form>
-                </div>
-
-            }
-
-            <div class="section-title">📋 Study Task List </div>
-
-
-            <div style="overflow-x: auto;">
-                <table class="task-table">
-                    <thead>
-                        <tr><th>Title</th><th>Subject</th><th>Time</th><th>Priority</th><th>Status</th><th>Actions </th></tr>
-                    </thead>
-                    <tbody>
-
-                        @foreach (var taskitem in TaskItems)
+                <div class="field">
+                    <label for="priority">Priority</label>
+                    <InputSelect id="priority" @bind-Value="form.Priority">
+                        @foreach (var priority in TaskItem.Priorities)
                         {
-                            <!-- Read / Update / Delete demonstration -->
-                            <tr>
-                                <td><strong>@taskitem.Title</strong></td>
-                                <td><span class="badge-subject">@taskitem.Subject</span></td>
-                                <td>@taskitem.EstimatedTime</td>
-                                <td>@taskitem.Priority</td>
-                                @if (@taskitem.IsCompleted == true)
+                            <option value="@priority">@priority</option>
+                        }
+                    </InputSelect>
+                </div>
+            </div>
+            <div class="field">
+                <label for="notes">Notes <span>(optional)</span></label>
+                <InputTextArea id="notes" @bind-Value="form.Notes" rows="3" />
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="button primary" disabled="@saving">@(IsEditing ? "Save changes" : "Add task")</button>
+                <button type="button" class="button" @onclick="ResetForm">@(IsEditing ? "Cancel" : "Clear")</button>
+            </div>
+            <p class="form-status" role="status">@status</p>
+        </EditForm>
+    </section>
+
+    <section aria-labelledby="list-heading">
+        <h2 id="list-heading">All tasks @if (tasks?.Count > 0) { <span class="count">@Remaining to do, @(tasks.Count - Remaining) done</span> }</h2>
+
+        @if (tasks is null)
+        {
+            <p>Loading your tasks…</p>
+        }
+        else if (tasks.Count == 0)
+        {
+            <p class="empty">Tasks you add will show up here.</p>
+        }
+        else
+        {
+            <ul class="task-list">
+                @foreach (var task in tasks)
+                {
+                    <li @key="task.Id" class="task @(task.IsCompleted ? "done" : "") @(task.Id == form.Id ? "editing" : "")">
+                        <div class="task-row">
+                            <span class="task-title">@task.Title</span>
+                            <div class="task-actions">
+                                @if (confirmDeleteId == task.Id)
                                 {
-                                    <td>Completed</td>
+                                    <button type="button" class="button small danger" @onclick="() => DeleteAsync(task)">Delete task</button>
+                                    <button type="button" class="button small" @onclick="() => confirmDeleteId = null">Keep</button>
                                 }
                                 else
                                 {
-                                    <td>Pending</td>
+                                    <button type="button" class="button small" aria-label="Edit @task.Title" @onclick="() => Edit(task)">Edit</button>
+                                    <button type="button" class="button small" aria-label="Delete @task.Title" @onclick="() => confirmDeleteId = task.Id">Delete</button>
                                 }
-
-                                <td class="action-links">
-                                    <a href="/forms" @onclick="() => LoadUpdateTaskItem(taskitem.Id)" class="edit-link">✏️ Edit</a>
-                                    <a href="/forms" class="delete-link" @onclick="() => DeleteTaskItem(taskitem.Id)">🗑️ Delete</a>
-                                </td>
-                            </tr>
-                        }
-
-                        
-                    </tbody>
-                </table>
-            </div>
-
-
-
-
-        </div>
-    </div>
-
-    <!-- CREATE additional quick-add example -->
-    <div class="motivation-card">
-        <div class="quote-text">
-            📚 <strong>Study Tracker - South African Student Edition</strong><br>
-       
-        </div>
-        <div class="flag-emojis" style="font-size: 1.8rem;">🇿🇦 ✨📖</div>
-    </div>
-
-
-
-    <!-- Additional READ-only statistics and info -->
-    <div class="footer-note">
-  
-        <hr>
-        <div>📖 Designed for Mzansi learners. Use the forms and action buttons to simulate full data management. Ideal for demonstrating backend-ready interface.</div>
-        <div style="margin-top: 8px;">🇿🇦 "Education is the great engine of personal development." — Nelson Mandela</div>
-    </div>
+                            </div>
+                        </div>
+                        <TaskDetails Task="task" />
+                    </li>
+                }
+            </ul>
+        }
+    </section>
 </div>
 
-
 @code {
-    private List<TaskItem> TaskItems = new();
-    private bool isLoading = false;
-    private bool showModal = false;
+    private List<TaskItem>? tasks;
+    private TaskItem form = new();
+    private InputText? titleInput;
+    private int? confirmDeleteId;
+    private bool saving;
+    private bool focusTitle;
+    private string status = "";
 
-    private string newTodoTitle = string.Empty;
-    private string newSubject = string.Empty;
-    private string newEstimatedTime = string.Empty;
+    private bool IsEditing => form.Id != 0;
+    private int Remaining => tasks!.Count(t => !t.IsCompleted);
 
-    private string newPriority = "medium";
-    private string newNotes = string.Empty;
-    private bool newIsCompleted = false;
+    protected override async Task OnInitializedAsync() => await LoadTasksAsync();
 
-    public int newId = 1;
-    private TaskItem? edittingItem = null;
+    private async Task LoadTasksAsync() => tasks = await TaskService.GetTasksAsync();
 
-    private int totalTasks = 0;
-    private int totalTasksCompleted = 0;
-    private int totalTasksPending = 0;
-
-  
-
-
-
-    protected override async Task OnInitializedAsync()
+    private async Task SaveAsync()
     {
-
-        await LoadTaskItems();
-    }
-
-
-    //read all
-    private async Task LoadTaskItems()
-    {
-        /*
-        @if (!string.IsNullOrEmpty(queryidstr))
+        if (saving) return;
+        saving = true;
+        try
         {
-            // Get the task by ID from URL parameter
-            edittingItem = await TaskService.GetTaskItemsByIdAsync(int.Parse(queryidstr));
-            }
-        */
-                        isLoading = true;
-        await using var context = await DbFactoryContext.CreateDbContextAsync();
-        TaskItems = await context.TaskItems.ToListAsync();
-        isLoading = false;
-    }
-
-    // DELETE Single task
-    private async Task DeleteTaskItem(int id)
-    {
-
-        var success = await TaskService.DeleteTaskAsync(id);
-
-        await LoadTaskItems();
-
-
-    }
-
-    // Update Single task
-    private async Task UpdateTaskItem(int id)
-    {
-
-  
-
-       
-        var success = await TaskService.UpdateTaskAsync(id, edittingItem.Title, edittingItem.Subject, edittingItem.EstimatedTime, edittingItem.Priority, edittingItem.Notes, edittingItem.IsCompleted);
-        
-        await LoadTaskItems();
-
-
-    }
-
-    //load the d=single item for editting
-    private async void LoadUpdateTaskItem(int id)
-    {
-    
-            // Get the task by ID from URL parameter
-            edittingItem = await TaskService.GetTaskItemsByIdAsync(id);
-            Navigation.NavigateTo("/forms");
-        
-    }
-
-    private void CloseModal()
-    {
-        showModal = false;
-       
-        StateHasChanged();
-    }
-
-    private async Task AddTodo()
-    {
-        if (string.IsNullOrWhiteSpace(newTodoTitle)){
-            return;
+            var message = IsEditing ? "Changes saved." : "Task added.";
+            await TaskService.SaveTaskAsync(form);
+            ResetForm();
+            status = message;
+            await LoadTasksAsync();
         }
-
-        var task = new TaskItem
-            {
-                Title = newTodoTitle.Trim(),
-                CreatedAt = DateTime.Now,
-                Subject = newSubject,
-                EstimatedTime = newEstimatedTime,
-                Priority = newPriority,
-                IsCompleted = newIsCompleted,
-                Notes= newNotes
-            };
-
-        await using var context = await DbFactoryContext.CreateDbContextAsync();
-        context.TaskItems.Add(task);
-        await context.SaveChangesAsync();
-        newTodoTitle = string.Empty;
-        await LoadTaskItems();
-
-    }
-
-    private async Task OnKeyPress(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(newTodoTitle))
+        finally
         {
-            await AddTodo();
+            saving = false;
         }
+    }
+
+    private void Edit(TaskItem task)
+    {
+        ResetForm();
+        form = task.Copy();
+        focusTitle = true;
+    }
+
+    // EditForm recreates its inputs for a new model, so focus once they exist.
+    // Focusing also scrolls to the form on small screens.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusTitle && titleInput?.Element is { } element)
+        {
+            focusTitle = false;
+            await element.FocusAsync();
+        }
+    }
+
+    private async Task DeleteAsync(TaskItem task)
+    {
+        await TaskService.DeleteTaskAsync(task.Id);
+        if (form.Id == task.Id) ResetForm();
+        confirmDeleteId = null;
+        status = "Task deleted.";
+        await LoadTasksAsync();
+    }
+
+    private void ResetForm()
+    {
+        form = new();
+        status = "";
+        confirmDeleteId = null;
     }
 }
